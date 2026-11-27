@@ -1,8 +1,8 @@
 [package]
 name = "carbonado"
 edition = "2024"
-rust-version = "1.98.0"
-version = "0.7.1"
+rust-version = "1.99.0"
+version = "0.7.2"
 license = "MIT"
 description = "Apocalypse-resistant archival format for consensus-critical data. One portable file: AES-256-CTR + HMAC-SHA512, keyed Bao, Reed-Solomon 4/8, optional zstd, SLH-DSA sidecars."
 documentation = "https://docs.rs/carbonado"
@@ -15,6 +15,11 @@ categories = ["command-line-utilities", "cryptography"]
 # Do not ship tests, examples, benches, Lean, nix, or ref/ oracles.
 # `/LICENSE` and `/README.md` are crate-root only (`README.md` would match ref/**).
 include = ["src/**/*", "/LICENSE", "/README.md", "doc/man/*.1", "doc/man/README.md"]
+
+[package.metadata.docs.rs]
+no-default-features = true
+features = ["backend-rust", "ots", "cli", "parallel"]
+targets = ["x86_64-unknown-linux-gnu"]
 
 [dependencies]
 # bao kept for Hash re-export (blake3::Hash), pub re-export in lib, and legacy error type bridging.

@@ -2,6 +2,14 @@
 
 All notable changes to the Carbonado crate and `carbonado` CLI are documented here.
 
+## [0.7.2] — 2026-10-09
+
+### Changed
+
+- **docs.rs metadata omits `pqc`.** `[package.metadata.docs.rs]` sets `no-default-features = true` and features `backend-rust`, `ots`, `cli`, `parallel`, on target `x86_64-unknown-linux-gnu` only. crates.io `bitcoinpqc` 0.4.1 CMake-clones `https://github.com/bitcoin-core/secp256k1.git`, and docs.rs builds offline. Default features for library users still include `pqc`. The local `.cargo/config.toml` git pin is not what docs.rs builds. Listing those docs features without `no-default-features` would leave `pqc` on and repeat the docs.rs failure.
+- **Rust 1.99.0.** `rust-version` and the toolchain move to Rust 1.99.0 (released 2026-10-01). Edition stays 2024. The flake check is renamed from `rustc-1_98` to `rustc-1_99`.
+- **cargo audit.** A re-check on 2026-10-09 (advisory database `7eebec69`, exit code 0) found no patched vulnerabilities. Two unmaintained warnings stay, patched empty: `RUSTSEC-2024-0384` (`instant` via `reed-solomon-erasure` 5.0.3) and `RUSTSEC-2024-0370` (`proc-macro-error` via `bao-tree` 0.16.1 feature `validate`, which compiles `keyed_valid_ranges`). Reed-Solomon is not swapped. Bao `validate` is not dropped.
+
 ## [0.7.1] — 2026-08-27
 
 ### Changed

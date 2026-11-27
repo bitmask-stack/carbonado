@@ -957,6 +957,9 @@ Remaining open (documented; active work called out):
 - **WASM:** `cargo clippy --target wasm32-unknown-unknown --no-default-features --features "backend-rust"` is green (CI `lint-wasm`). **wasm32 + `pqc` probe (2026-07-08):** pointing global `CC_wasm32-unknown-unknown` at `libbitcoinpqc-bindings/wasm/clang-wasm32.sh` breaks **`zstd-sys`** (it tries to assemble `huf_decompress_amd64.S` with the wasm clang). Residual is build-env / dep CC scoping — not Carbonado crypto logic. Keep CI wasm lint **no-pqc** until bitcoinpqc (or zstd) wasm build is isolated.
 - Bao crate: n0-computer/bao-tree **0.16.1** (crates.io; PR 78 keyed APIs), 4 KiB groups, `default-features = false` (no tokio/fs on wasm).
 - reed-solomon-erasure: upstream "looking for maintainers"; periodic re-eval (no runtime issues).
+
+`cargo audit` on 2026-10-09 (advisory database `7eebec69`, 2026-10-09, 1296 advisories) found no patched release. Two unmaintained warnings remain, both with `patched = []`. `RUSTSEC-2024-0384` is `instant` 0.1.13, reached through `parking_lot` 0.11.2 (`parking_lot_core` 0.8.6) and `reed-solomon-erasure` 5.0.3. `RUSTSEC-2024-0370` is `proc-macro-error` 0.4.12, reached through `genawaiter` 0.99.1 and `bao-tree` 0.16.1 feature `validate`. `src/stream/slice.rs` calls `keyed_valid_ranges`, and that function is compiled only when Bao `validate` is on. Do not swap `reed-solomon-erasure` to clear `instant`. Do not drop `validate` to clear `proc-macro-error`.
+
 - (Perf: inboard `verify_slice` is O(slice) memory but O(N) encoded-byte I/O; outboard slice verify is O(slice) time+memory; scrub pre-check uses `verify_inboard_keyed` with O(1) retained decode memory (S5).)
 
 Addressed in this polish pass (removed from active list):

@@ -218,7 +218,8 @@ fn encode_stripe_parity(
     }
     #[cfg(not(feature = "parallel"))]
     {
-        rs.encode(shards)?;
+        // `ReedSolomon::encode` takes `T: AsMut` by value, so a bare `&mut` is moved.
+        rs.encode(&mut *shards)?;
     }
     for s in shards.iter() {
         if s.len() != SLICE_LEN as usize {

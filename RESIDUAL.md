@@ -15,7 +15,7 @@ Compression encode no longer has a silent library zstd level of 20. Callers that
 ## What remains
 
 - **Lean FilepackManifest wire is still v2.** `Carbonado/Filepack.lean` `SegmentRef` has no `dict_offset` / `dict_len`. Rust goldens are v3. Do not copy the new hex strings into Lean until the Lean encoder grows those fields. Updating Lean hex without that change would be a lie.
-- **`bao-tree` 0.16.1 is not on the menhera-cooldown index yet.** Product `Cargo.toml` still asks for 0.16.1. This host ran tests with a path patch to the already-cached crates.io 0.16.1 crate. Do not fetch crates.io to skip the cooldown.
+- **`bao-tree` 0.16.1 is on the menhera-cooldown index.** Checked 2026-10-09 on the 10-day index and the 7-day index ([bao-tree on the 10-day index](https://index.crates.menhera.org/10d/ba/o-/bao-tree), accessed 2026-10-09). Version 0.16.1 is not yanked, and its checksum matches `Cargo.lock`. Product `Cargo.toml` still asks for 0.16.1. No committed path patch exists to drop. Do not fetch crates.io to skip the cooldown.
 - **`streaming_async` is empty under default features** (`cfg(feature = "async")`). `serial_fec_path` is empty under default `parallel`.
 - Directory catalogs for small compressed files can still store `verification_outboard_len = 0` while FEC parity is present. Scrub and decode still work. The linear bao-outboard slot for those files is empty.
 
@@ -23,7 +23,7 @@ Compression encode no longer has a silent library zstd level of 20. Callers that
 
 1. Add `dict_offset` / `dict_len` to Lean `SegmentRef` and regen Lean hex goldens without a sorry. Rust FilepackManifest is v3; Lean still describes v2. That is the spec/proof bottleneck.
 2. Update Lean FEC to 4 KiB stripe geometry so proofs match the Rust engine (still segment-wide columns in Lean).
-3. When menhera-cooldown lists `bao-tree` 0.16.1, drop the local path patch.
+3. Menhera-cooldown lists `bao-tree` 0.16.1 as of 2026-10-09. The old command-line path patch is not in the tree, so nothing was removed.
 4. Re-run full default `cargo test` after the UDP stripe-helper fix (named `udp_fec_sim` is green; the full suite was last run with that test skipped).
 
 ## Commands that actually passed
@@ -39,4 +39,4 @@ cargo test --config 'patch.crates-io.bao-tree.path="<cached bao-tree-0.16.1>"' -
 
 `udp_fec_sim`: 6 passed, 0 failed. Default features only. Never `--all-features`. Full default `cargo test` was not re-run after this stripe-helper fix.
 
-`cargo test --offline` failed to resolve `bao-tree = 0.16.1` against menhera-cooldown (candidate 0.16.0 only).
+On 2026-08-27, `cargo test --offline` failed to resolve `bao-tree = 0.16.1` against menhera-cooldown (candidate 0.16.0 only). That failure is not the current index state. On 2026-10-09 the delayed index lists 0.16.1.
