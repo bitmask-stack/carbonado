@@ -192,13 +192,21 @@ fn g9_outboard_c14_fixtures_match_lean_named_params() {
     );
 }
 
+/// zstd 0.14.5 `copy_encode` pledges a short source length.
+/// The older contract was unknown size, Single_Segment clear, window log 25
+/// (descriptor 0x78), checksum off.
 #[test]
-fn stream_copy_encode_unknown_size_window_log_25() {
+fn stream_copy_encode_short_input_pledges_content_size() {
     let mut frame = Vec::new();
     zstd::stream::copy_encode(b"hello" as &[u8], &mut frame, ZSTD_LEVEL20).expect("copy_encode");
     let h = parse_zstd_frame_header(&frame).expect("parse copy_encode");
     assert_eq!(&frame[..4], &ZSTD_MAGIC);
     assert_product_shared_flags(&h);
-    assert!(!h.single_segment);
-    assert_eq!(h.window_log, Some(ZSTD_LEVEL20_WINDOW_LOG_LARGE));
+    assert!(h.single_segment, "short copy_encode sets Single_Segment");
+    assert_eq!(h.descriptor, 0x20);
+    assert_eq!(h.content_size_flag, 0);
+    assert_eq!(h.content_size, Some(5), "pledged content size is recorded");
+    assert_eq!(h.window_descriptor, None, "window descriptor is absent");
+    assert_eq!(h.window_log, None);
+    assert_eq!(h.window_size, Some(5));
 }

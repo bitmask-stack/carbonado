@@ -87,7 +87,7 @@ use blake3;
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce, aead::Aead};
 use ctr::Ctr128BE;
 use hmac::{Hmac, Mac};
-use secp256k1::{Secp256k1, ecdh::SharedSecret};
+use secp256k1::ecdh::SharedSecret;
 use sha2::Sha512;
 
 use crate::error::CarbonadoError;
@@ -412,9 +412,10 @@ pub fn ecc_aead_encrypt(
     // Use getrandom for consistency with the rest of the crate (no rand dep in lib).
     let mut secret_bytes = [0u8; 32];
     getrandom::getrandom(&mut secret_bytes).map_err(|_| CarbonadoError::RandomnessError)?;
-    let eph_secret =
-        SecpSecretKey::from_slice(&secret_bytes).map_err(|_| CarbonadoError::InvalidKeyLength)?;
-    let eph_pub = SecpPublicKey::from_secret_key(&Secp256k1::new(), &eph_secret);
+    let eph_secret = SecpSecretKey::from_secret_bytes(secret_bytes)
+        .map_err(|_| CarbonadoError::InvalidKeyLength)?;
+    // 0.33 derives the public key on the process-wide context. No Secp256k1 value.
+    let eph_pub = SecpPublicKey::from_secret_key(&eph_secret);
 
     // ECDH - use SharedSecret::new in secp 0.29+
     let shared = SharedSecret::new(recipient_pub, &eph_secret);
@@ -422,7 +423,7 @@ pub fn ecc_aead_encrypt(
     // Double up key gen: use our HMAC derive_subkey on the shared secret bytes
     // as if it were a "master" for this layer. This incorporates our symmetric
     // key generation mechanism into the ECC path.
-    let key_material = derive_subkey(shared.secret_bytes().as_ref(), "ecc-chacha-poly")?;
+    let key_material = derive_subkey(shared.as_secret_bytes(), "ecc-chacha-poly")?;
     let chacha_key: [u8; 32] = key_material[..32].try_into().map_err(|_| {
         CarbonadoError::InternalStateError("derive_subkey must yield 64 bytes".to_string())
     })?;
@@ -467,7 +468,7 @@ pub fn ecc_aead_decrypt(
 
     let shared = SharedSecret::new(&eph_pub, recipient_secret);
 
-    let key_material = derive_subkey(shared.secret_bytes().as_ref(), "ecc-chacha-poly")?;
+    let key_material = derive_subkey(shared.as_secret_bytes(), "ecc-chacha-poly")?;
     let chacha_key: [u8; 32] = key_material[..32].try_into().map_err(|_| {
         CarbonadoError::InternalStateError("derive_subkey must yield 64 bytes".to_string())
     })?;
@@ -1029,8 +1030,8 @@ mod tests {
     fn random_secp_keypair() -> (SecpSecretKey, SecpPublicKey) {
         let mut secret_bytes = [0u8; 32];
         getrandom::getrandom(&mut secret_bytes).unwrap();
-        let secret = SecpSecretKey::from_slice(&secret_bytes).unwrap();
-        let public = SecpPublicKey::from_secret_key(&Secp256k1::new(), &secret);
+        let secret = SecpSecretKey::from_secret_bytes(secret_bytes).unwrap();
+        let public = SecpPublicKey::from_secret_key(&secret);
         (secret, public)
     }
 

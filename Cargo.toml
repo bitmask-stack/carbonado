@@ -39,12 +39,14 @@ tokio = { version = "1", features = ["rt"], optional = true }
 bitmask-enum = "2.1.0"
 log = "0.4.19"
 serde = { version = "1.0.164", features = ["derive"] }
-zstd = "0.13"
+zstd = "=0.14.5"
 thiserror = "1.0"
 
 # For hybrid paranoia layer: secp256k1 ECDH + ChaCha20-Poly1305 AEAD as inner,
 # wrapped in outer AES-CTR + HMAC-EtM.
-secp256k1 = { version = "0.29", features = ["global-context", "rand-std"] }
+# 0.33.1 dropped feature `rand-std`. `rand` is the optional rand 0.9 crate.
+# `global-context` enables `std`, which turns on rand's OS thread_rng when `rand` is set.
+secp256k1 = { version = "=0.33.1", features = ["global-context", "rand"] }
 chacha20poly1305 = "0.10"
 
 # For direct BLAKE3 hashing in filepack manifest (directory archival) and binary.
@@ -84,6 +86,11 @@ bitcoinpqc = { version = "0.4", optional = true }
 
 # Note: ecies + libsecp256k1-core + nostr + secp256k1 removed (clean break from old ECIES design and Nostr bech32/npub helpers).
 # Future quantum-resistant key formats (qpub etc.) will be handled separately.
+
+# secp256k1 0.33 `rand` pulls getrandom 0.3. The 0.2 `js` feature does not
+# cover 0.3. wasm32-unknown-unknown compiles only with getrandom 0.3 `wasm_js`.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom_wasm = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
 
 [features]
 # Default: Rust engine + existing features. There is no Cargo Lean backend

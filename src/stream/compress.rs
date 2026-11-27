@@ -157,7 +157,17 @@ pub fn stream_compress_with_dict<R: Read, W: Write>(
             .finish()
             .map_err(|e| CarbonadoError::ZstdError(e.to_string()))?;
     } else {
-        zstd::stream::copy_encode(&mut input, &mut counter, level)
+        // Do not use `copy_encode`: zstd 0.14.5 pledges the source length for
+        // short inputs, which sets Single_Segment and drops the window descriptor.
+        // Product frames stay unknown-size (no pledged content size).
+        let mut encoder = zstd::stream::Encoder::new(&mut counter, level)
+            .map_err(|e| CarbonadoError::ZstdError(e.to_string()))?;
+        encoder
+            .include_checksum(false)
+            .map_err(|e| CarbonadoError::ZstdError(e.to_string()))?;
+        std::io::copy(&mut input, &mut encoder).map_err(CarbonadoError::StdIoError)?;
+        encoder
+            .finish()
             .map_err(|e| CarbonadoError::ZstdError(e.to_string()))?;
     }
     Ok(counter.count)
