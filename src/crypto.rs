@@ -81,13 +81,13 @@
 
 use std::path::Path;
 
-use aes::cipher::{KeyIvInit, StreamCipher};
 use aes::Aes256;
+use aes::cipher::{KeyIvInit, StreamCipher};
 use blake3;
-use chacha20poly1305::{aead::Aead, ChaCha20Poly1305, Key, Nonce};
+use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce, aead::Aead};
 use ctr::Ctr128BE;
 use hmac::{Hmac, Mac};
-use secp256k1::{ecdh::SharedSecret, Secp256k1};
+use secp256k1::ecdh::SharedSecret;
 use sha2::Sha512;
 
 use crate::error::CarbonadoError;
@@ -183,11 +183,13 @@ pub fn derive_subkey(master: &[u8], label: &str) -> Result<[u8; 64], CarbonadoEr
 ///
 /// See AGENTS.md §2.1.5 (Keyed Bao KDF) and `tests/bao_keyed_contract.rs`.
 pub fn carbonado_verification_key(format: u8) -> [u8; 32] {
+    // Public KDF (not secret-key material). Always pure blake3 so the API is
+    // infallible. Lean AOT demo checks the same domain string in Carbonado/Bao.
     blake3::derive_key("carbonado-v2/verification", &[format])
 }
 
 /// Deprecated: use [`carbonado_verification_key`].
-#[deprecated(since = "2.1.0", note = "renamed to carbonado_verification_key")]
+#[deprecated(since = "0.7.0", note = "renamed to carbonado_verification_key")]
 pub fn carbonado_bao_key(format: u8) -> [u8; 32] {
     carbonado_verification_key(format)
 }
@@ -410,9 +412,10 @@ pub fn ecc_aead_encrypt(
     // Use getrandom for consistency with the rest of the crate (no rand dep in lib).
     let mut secret_bytes = [0u8; 32];
     getrandom::getrandom(&mut secret_bytes).map_err(|_| CarbonadoError::RandomnessError)?;
-    let eph_secret =
-        SecpSecretKey::from_slice(&secret_bytes).map_err(|_| CarbonadoError::InvalidKeyLength)?;
-    let eph_pub = SecpPublicKey::from_secret_key(&Secp256k1::new(), &eph_secret);
+    let eph_secret = SecpSecretKey::from_secret_bytes(secret_bytes)
+        .map_err(|_| CarbonadoError::InvalidKeyLength)?;
+    // 0.33 derives the public key on the process-wide context. No Secp256k1 value.
+    let eph_pub = SecpPublicKey::from_secret_key(&eph_secret);
 
     // ECDH - use SharedSecret::new in secp 0.29+
     let shared = SharedSecret::new(recipient_pub, &eph_secret);
@@ -420,7 +423,7 @@ pub fn ecc_aead_encrypt(
     // Double up key gen: use our HMAC derive_subkey on the shared secret bytes
     // as if it were a "master" for this layer. This incorporates our symmetric
     // key generation mechanism into the ECC path.
-    let key_material = derive_subkey(shared.secret_bytes().as_ref(), "ecc-chacha-poly")?;
+    let key_material = derive_subkey(shared.as_secret_bytes(), "ecc-chacha-poly")?;
     let chacha_key: [u8; 32] = key_material[..32].try_into().map_err(|_| {
         CarbonadoError::InternalStateError("derive_subkey must yield 64 bytes".to_string())
     })?;
@@ -465,7 +468,7 @@ pub fn ecc_aead_decrypt(
 
     let shared = SharedSecret::new(&eph_pub, recipient_secret);
 
-    let key_material = derive_subkey(shared.secret_bytes().as_ref(), "ecc-chacha-poly")?;
+    let key_material = derive_subkey(shared.as_secret_bytes(), "ecc-chacha-poly")?;
     let chacha_key: [u8; 32] = key_material[..32].try_into().map_err(|_| {
         CarbonadoError::InternalStateError("derive_subkey must yield 64 bytes".to_string())
     })?;
@@ -1027,8 +1030,8 @@ mod tests {
     fn random_secp_keypair() -> (SecpSecretKey, SecpPublicKey) {
         let mut secret_bytes = [0u8; 32];
         getrandom::getrandom(&mut secret_bytes).unwrap();
-        let secret = SecpSecretKey::from_slice(&secret_bytes).unwrap();
-        let public = SecpPublicKey::from_secret_key(&Secp256k1::new(), &secret);
+        let secret = SecpSecretKey::from_secret_bytes(secret_bytes).unwrap();
+        let public = SecpPublicKey::from_secret_key(&secret);
         (secret, public)
     }
 
