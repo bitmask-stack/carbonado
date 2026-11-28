@@ -1,7 +1,7 @@
 [package]
 name = "carbonado"
 edition = "2024"
-rust-version = "1.99.0"
+rust-version = "1.100.0"
 version = "0.7.2"
 license = "MIT"
 description = "Apocalypse-resistant archival format for consensus-critical data. One portable file: AES-256-CTR + HMAC-SHA512, keyed Bao, Reed-Solomon 4/8, optional zstd, SLH-DSA sidecars."
@@ -44,10 +44,13 @@ thiserror = "1.0"
 
 # For hybrid paranoia layer: secp256k1 ECDH + ChaCha20-Poly1305 AEAD as inner,
 # wrapped in outer AES-CTR + HMAC-EtM.
-# 0.33.1 dropped feature `rand-std`. `rand` is the optional rand 0.9 crate.
-# `global-context` enables `std`, which turns on rand's OS thread_rng when `rand` is set.
+# 0.33.1 dropped feature `rand-std`. Its optional `rand` feature is still the
+# published rand 0.9 bound. Owned entropy uses rand 0.10.4. Leave `rand` on.
+# `global-context` enables `std` on that older rand.
 secp256k1 = { version = "=0.33.1", features = ["global-context", "rand"] }
-chacha20poly1305 = "0.10"
+# Default features include `getrandom`, which enables aead `rand_core` and pulls rand_core 0.6.
+# Encrypt uses an explicit nonce (`KeyInit` + `Aead`), so that feature stays off.
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 
 # For direct BLAKE3 hashing in filepack manifest (directory archival) and binary.
 # (blake3 already indirect via bao-tree; explicit for file/dir content hashes.)
@@ -64,7 +67,14 @@ infer = "0.19"
 
 # CLI binary (`carbonado`) — optional for library-only consumers.
 clap = { version = "4.4", features = ["derive"], optional = true }
-bip39 = { version = "2", features = ["rand"], optional = true }
+talents-bip39 = { version = "0.1.0", optional = true }
+# CLI BIP39 entropy is drawn here (16/20/24/28/32 bytes) and passed to
+# `Mnemonic::<English>::new_from_entropy`. talents-bip39 depends on rand 0.10
+# itself. This crate still pins rand 0.10.4 for SysRng.
+rand = { version = "=0.10.4", optional = true }
+# rand 0.10.4 declares rand_core 0.10.0. 0.10.1 is a docs-only release.
+# Exact pin keeps the owned edge on 0.10.0.
+rand_core = { version = "=0.10.0", optional = true }
 directories = { version = "5", optional = true }
 clap_mangen = { version = "0.2", optional = true }
 
@@ -79,7 +89,8 @@ aes = "0.8"
 ctr = "0.9"
 hmac = "0.12"
 sha2 = "0.10"
-getrandom = { version = "0.2", features = ["js"] }
+# `std` keeps `getrandom::Error: std::error::Error` after rand_core 0.6 (which enabled it) is gone.
+getrandom = { version = "0.2", features = ["js", "std"] }
 # bitcoinpqc 0.4 (WASM-capable build.rs); SLH-DSA-SHA2-128s sidecars.
 # Local mirror lag: `.cargo/config.toml` patches 0.4 until 2026-07-18 (see lift checklist there).
 bitcoinpqc = { version = "0.4", optional = true }
@@ -102,7 +113,7 @@ pqc = ["dep:bitcoinpqc"]
 # OpenTimestamps stub stamping (offline/testable; no network calendar in default build).
 ots = []
 # `carbonado` CLI binary (encode/decode/key). Disable for library-only dependency trees.
-cli = ["dep:clap", "dep:bip39", "dep:directories"]
+cli = ["dep:clap", "dep:talents-bip39", "dep:directories", "dep:rand", "dep:rand_core"]
 # `gen-carbonado-man` — regenerate roff pages under doc/man/ (`just gen-man`).
 man-gen = ["cli", "dep:clap_mangen"]
 # Async I/O adapter layer (Phase 2): `stream_decode_async` and pipeline I/O traits.
@@ -119,10 +130,11 @@ anyhow = "1.0.71"
 sha2 = "0.10"
 serde_json = "1"
 pretty_env_logger = "0.5.0"
-rand = "0.8.5"
+rand = "=0.10.4"
+rand_core = "=0.10.0"
 wasm-bindgen-test = "0.3.37"
 criterion = { version = "0.5", features = ["html_reports"] }
-proptest = "1"
+proptest = "1.12.0"
 tiny_http = "0.12"
 tokio = { version = "1", features = ["rt", "macros"] }
 

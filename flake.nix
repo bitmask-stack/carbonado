@@ -5,7 +5,7 @@
     nixpkgs.follows = "lean4-nix/nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
     lean4-nix.url = "github:lenianiva/lean4-nix";
-    # rustc 1.99 matching Cargo.toml rust-version / rust-toolchain.toml.
+    # rustc 1.100 matching Cargo.toml rust-version / rust-toolchain.toml.
     # Overlay only; Lean AOT still uses lean4-nix's nixpkgs + toolchain file.
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
@@ -154,7 +154,7 @@
           inherit system;
           overlays = [rust-overlay.overlays.default];
         };
-        rustToolchain = pkgsRust.rust-bin.stable."1.99.0".default.override {
+        rustToolchain = pkgsRust.rust-bin.stable."1.100.0".default.override {
           extensions = ["rust-src" "clippy" "rustfmt"];
         };
         craneLib = (crane.mkLib pkgsRust).overrideToolchain rustToolchain;
@@ -366,12 +366,12 @@
           demo = demo;
           # Building the package is itself a check of Lean compile (includes CarbonadoTest roots).
           carbonado = leanPkg.executable;
-          rustc-1_99 = pkgs.runCommand "carbonado-rustc-1.99" {
+          rustc-1_100 = pkgs.runCommand "carbonado-rustc-1.100" {
             nativeBuildInputs = [rustToolchain];
           } ''
             set -euo pipefail
             rustc --version | tee "$out"
-            grep -q '^rustc 1\.99' "$out"
+            grep -q '^rustc 1\.100' "$out"
           '';
           # Cargo trio (never --all-features). GHA may realize these; they do
           # not require surmount-remote. just check-remote uses *-quality packages.

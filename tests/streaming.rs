@@ -14,7 +14,7 @@ use carbonado::stream::{
 };
 use common::{encode, file_encode_stream, stream_encode_buffer};
 use proptest::prelude::*;
-use rand::RngCore;
+use rand::Rng;
 
 const MASTER: [u8; 32] = [0x42; 32];
 
@@ -284,7 +284,7 @@ fn file_stream_format_sweep() {
         .expect("write input");
 
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     for &format in &[0u8, 4u8, 8u8, 12u8, 14u8, 15u8] {
         let master = if format & 1 != 0 {

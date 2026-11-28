@@ -15,7 +15,7 @@ use carbonado::error::CarbonadoError;
 use carbonado::stream::{stream_decode, stream_decode_async, stream_decode_buffer};
 use common::stream_encode_buffer;
 use futures_lite::io::Cursor as AsyncCursor;
-use rand::RngCore;
+use rand::Rng;
 
 use common::inboard_parity::{BoundedAsyncRead, BoundedReadSeek};
 
@@ -121,7 +121,7 @@ async fn assert_stream_decode_async_parity(
 async fn stream_decode_async_matches_buffer_path_c4_c6_c8_c12_c14_c15() {
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     for &format in &[4u8, 6, 8, 12, 14] {
         assert_stream_decode_async_parity(&MASTER, format, &input, None).await;
@@ -134,7 +134,7 @@ async fn stream_decode_async_matches_buffer_path_c4_c6_c8_c12_c14_c15() {
 async fn stream_decode_async_bounded_read_matches_sync_c4_c6_c8_c12_c14_c15() {
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     for &format in &[4u8, 6, 8, 12, 14] {
         assert_stream_decode_async_parity(&MASTER, format, &input, Some(CHUNK)).await;
@@ -313,7 +313,7 @@ async fn stream_decode_async_truncated_keyed_response_errors() {
 #[tokio::test]
 async fn stream_decode_async_rejects_tampered_tag_before_plaintext() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let input = b"async etm mac-before-decrypt";
     let (encoded, hash, info) = stream_encode_buffer(&enc_master, input, 3).expect("encode c3");

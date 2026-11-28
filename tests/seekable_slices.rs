@@ -10,7 +10,7 @@ use carbonado::{
     verify_slice_outboard,
 };
 use common::{encode, encode_outboard};
-use rand::RngCore;
+use rand::Rng;
 
 const C14: u8 = 0x0E;
 
@@ -30,7 +30,7 @@ fn patterned_payload(len: usize) -> Vec<u8> {
 fn large_payload_seekable_slices_without_full_decode() -> Result<()> {
     let input = patterned_payload(LARGE_PAYLOAD_LEN);
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     // Level 4 = Bao only: logical stream bytes == input (no fec transform).
     let encoded = encode(&key, &input, 4)?;
@@ -149,7 +149,7 @@ fn tamper_outboard_parent_hash_fails_verification() -> Result<()> {
 fn wrong_format_key_authentication_failure_inboard_and_outboard() -> Result<()> {
     let input = b"wrong format key";
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     let encoded = encode(&key, input, 12)?;
     let blob = &encoded.0;
@@ -191,7 +191,7 @@ fn wrong_format_key_authentication_failure_inboard_and_outboard() -> Result<()> 
 fn tamper_inboard_response_fails_authentication() -> Result<()> {
     let input = b"inboard response tamper";
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     let encoded = encode(&key, input, 4)?;
     let mut blob = encoded.0.clone();
@@ -218,7 +218,7 @@ fn tamper_inboard_response_fails_authentication() -> Result<()> {
 fn truncated_inboard_response_errors() -> Result<()> {
     let input = b"truncated inboard response";
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     let encoded = encode(&key, input, 4)?;
     let mut blob = encoded.0;
@@ -238,7 +238,7 @@ fn truncated_inboard_response_errors() -> Result<()> {
 fn out_of_bounds_slice_index_errors() -> Result<()> {
     let input = b"oob slice index gate";
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     let encoded = encode(&key, input, 4)?;
     let blob = &encoded.0;

@@ -1472,7 +1472,7 @@ fn decode_rejects_headered_segment_main_layout() {
 #[test]
 fn directory_segment_corruption_bao_bundle_extract_scrub_roundtrip() {
     use common::corruption::{OutboardShardLayout, scattered_outboard_main_knockout};
-    use rand::thread_rng;
+    use rand::rng;
 
     let src = tempdir("fec_scrub_src");
     fs::copy(samples_dir().join("content.png"), src.join("content.png")).expect("copy png");
@@ -1575,7 +1575,7 @@ fn directory_segment_corruption_bao_bundle_extract_scrub_roundtrip() {
         fec_par.len(),
         oenc.info.chunk_len,
     );
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let report = scattered_outboard_main_knockout(&mut seg_main, &layout, 12, 4, &mut rng);
     assert!(
         report.shards_touched.len() <= 4,
@@ -1639,7 +1639,7 @@ fn directory_segment_corruption_bao_bundle_extract_scrub_roundtrip() {
 #[test]
 fn directory_fec_scrub_matrix_c12_c13_c14_c15() {
     use common::corruption::{OutboardShardLayout, scattered_outboard_main_knockout};
-    use rand::thread_rng;
+    use rand::rng;
 
     for (label, policy, key, encrypted) in [
         ("c12", SegmentFormatPolicy::ForceC12, ZERO_KEY, false),
@@ -1722,8 +1722,7 @@ fn directory_fec_scrub_matrix_c12_c13_c14_c15() {
                 fec_par.len(),
                 oenc.info.chunk_len,
             );
-            let report =
-                scattered_outboard_main_knockout(&mut seg_main, &layout, 8, 4, &mut thread_rng());
+            let report = scattered_outboard_main_knockout(&mut seg_main, &layout, 8, 4, &mut rng());
             assert!(
                 report.shards_touched.len() <= 4,
                 "{label} knockout must stay within budget"
@@ -1781,8 +1780,7 @@ fn directory_fec_scrub_matrix_c12_c13_c14_c15() {
             fec_par.len(),
             oenc.info.chunk_len,
         );
-        let report =
-            scattered_outboard_main_knockout(&mut seg_main, &layout, 8, 4, &mut thread_rng());
+        let report = scattered_outboard_main_knockout(&mut seg_main, &layout, 8, 4, &mut rng());
         assert!(
             report.shards_touched.len() <= 4,
             "{label} knockout must stay within budget"

@@ -3,7 +3,7 @@ use std::fs::read;
 use anyhow::Result;
 use carbonado::{encode, scrub, structs::Encoded};
 use log::{debug, info};
-use rand::RngCore;
+use rand::Rng;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -67,7 +67,7 @@ fn act_of_god(path: &str) -> Result<()> {
 
     // Use a random 32-byte symmetric master key (new v2 crypto model)
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     info!("Encoding {path}...");
     let Encoded(orig_encoded, hash, encode_info) = encode(&key, &input, 12)?;

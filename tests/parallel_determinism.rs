@@ -206,7 +206,7 @@ fn parallel_encode_inboard_scrub_roundtrip_c12_c14() {
             &layout,
             24,
             4,
-            &mut rand::thread_rng(),
+            &mut rand::rng(),
         );
         assert!(
             report.shards_touched.len() <= 4,

@@ -10,11 +10,11 @@ use carbonado::{
 };
 use common::header_layout::{self, offsets};
 use common::{encode, file_encode, file_encode_outboard};
-use rand::RngCore;
+use rand::Rng;
 
 fn random_master() -> [u8; 32] {
     let mut k = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut k);
+    rand::rng().fill_bytes(&mut k);
     k
 }
 
@@ -82,7 +82,7 @@ fn test_header_tamper_matrix() {
     // Roundtrip via try_to_vec path: build header, serialize, tamper, decode.
     let Encoded(body, hash, info) = encode(&key, b"try_to_vec tamper path", 14).unwrap();
     let mut nonce = [0u8; 16];
-    rand::thread_rng().fill_bytes(&mut nonce);
+    rand::rng().fill_bytes(&mut nonce);
     let hdr = Header::new(
         &key,
         nonce,

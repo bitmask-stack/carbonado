@@ -126,7 +126,7 @@ fn print_mnemonic_init_notice(notice: key_store::MnemonicInitNotice) {
         notice.path.display()
     );
     eprintln!("Stored in plaintext (mode 0600 on Unix). Back it up with `carbonado key show`.");
-    eprintln!("Mnemonic: {}", notice.mnemonic);
+    eprintln!("Mnemonic: {}", notice.mnemonic.to_phrase().as_str());
 }
 
 /// Resolve master key: `--master` hex overrides persisted seed; encrypt auto-inits when missing.
@@ -195,7 +195,7 @@ fn run_key_command(command: KeyCommands) -> Result<(), Box<dyn std::error::Error
             let mnemonic = key_store::generate_mnemonic(words).map_err(cli_string_err)?;
             let path = key_store::save_mnemonic(&mnemonic, force).map_err(cli_string_err)?;
             println!("mnemonic saved to {}", path.display());
-            println!("{mnemonic}");
+            println!("{}", mnemonic.to_phrase().as_str());
             eprintln!(
                 "Warning: backup this mnemonic now. It is stored in plaintext (mode 0600 on Unix)."
             );
@@ -207,7 +207,7 @@ fn run_key_command(command: KeyCommands) -> Result<(), Box<dyn std::error::Error
         }
         KeyCommands::Show => {
             let mnemonic = key_store::load_mnemonic().map_err(cli_string_err)?;
-            println!("{mnemonic}");
+            println!("{}", mnemonic.to_phrase().as_str());
         }
         KeyCommands::Path => {
             println!(

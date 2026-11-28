@@ -14,7 +14,7 @@ use carbonado::{
 use common::corruption::{InboardShardLayout, scattered_stream_knockout};
 use common::encode;
 use log::{debug, info};
-use rand::{Rng, RngCore};
+use rand::{Rng, RngExt};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -79,7 +79,7 @@ fn codec(path: &str) -> Result<()> {
 
     // Use a random 32-byte symmetric master key for the new AES+HMAC encryption + header auth path
     let mut sym_key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut sym_key);
+    rand::rng().fill_bytes(&mut sym_key);
 
     info!("Encoding {path}...");
     let Encoded(encoded, hash, encode_info) = encode(&sym_key, &input, 15)?;
@@ -158,7 +158,7 @@ fn codec(path: &str) -> Result<()> {
 
     // v2 Header creation using the symmetric key for auth (nonce is zero here for the manual test path; real usage generates it)
     let mut payload_nonce = [0u8; 16];
-    rand::thread_rng().fill_bytes(&mut payload_nonce);
+    rand::rng().fill_bytes(&mut payload_nonce);
 
     let header = Header::new(
         &sym_key,
@@ -211,7 +211,7 @@ fn fec_robustness() -> Result<()> {
                 *b = (i % 251) as u8;
             }
             let mut key = [0u8; 32];
-            rand::thread_rng().fill_bytes(&mut key);
+            rand::rng().fill_bytes(&mut key);
 
             let Encoded(e1, h1, ei1) = encode(&key, &input, level)?;
             let Encoded(e2, h2, ei2) = encode(&key, &input, level)?;
@@ -246,7 +246,7 @@ fn fec_robustness() -> Result<()> {
     for &level in &[13u8, 15] {
         let input = b"encrypted fec roundtrip and scrub test payload";
         let mut key = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut key);
+        rand::rng().fill_bytes(&mut key);
         let Encoded(e, h, ei) = encode(&key, input, level)?;
         let dec = decode(&key, h.as_bytes(), &e, ei.padding_len, level)?;
         assert_eq!(&dec[..], input);
@@ -269,7 +269,7 @@ fn fec_robustness() -> Result<()> {
         *b = (i as u8).wrapping_mul(7);
     }
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
     let Encoded(orig_encoded, hash, encode_info) = encode(&key, &input, 12)?;
     // baseline: no scrub needed
     assert!(scrub(&orig_encoded, hash.as_bytes(), &encode_info, 12).is_err());
@@ -277,7 +277,7 @@ fn fec_robustness() -> Result<()> {
     // Chaos/50%: rand + explicit patterns + full 4-shard erasures (spaced response taints sized to logical shards).
     // Unconditional asserts (scrub must succeed for <=4). Negative for 5+ (irrecoverable).
     // Uses rand (dev-dep) + explicit; correct format=12 for keyed bao in scrub/encode.
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut rand_chaos = orig_encoded.clone();
     let resp = 8;
     // Shard-aware: use chunk_len (from EncodeInfo for Zfec) for step so taints are aligned to logical shards (guarantees control over #shards hit; addresses flakiness).
@@ -293,7 +293,7 @@ fn fec_robustness() -> Result<()> {
             let shard = rng.next_u32() as usize % 4;
             let p = resp + shard * step + (rng.next_u32() as usize % step.max(1));
             if p < rand_chaos.len() {
-                rand_chaos[p] ^= rng.gen_range(0u8..=255);
+                rand_chaos[p] ^= rng.random_range(0u8..=255);
             }
         }
     }
@@ -310,7 +310,7 @@ fn fec_robustness() -> Result<()> {
             for _ in 0..4 {
                 let shard = rng.next_u32() as usize % 4;
                 let p = resp + shard * step + (rng.next_u32() as usize % step.max(1));
-                let bit = rng.gen_range(0u8..8);
+                let bit = rng.random_range(0u8..8);
                 bit_chaos[p] ^= 1u8 << bit; // bit flip adversarial
             }
         }
@@ -383,7 +383,7 @@ fn wasm_fec_robustness_small() -> Result<()> {
     // WASM subset: light flip + 16 KiB stripe-boundary distributed knockout (c12).
     // Full outboard chaos / multi-format matrix remain native-only (see doc/TEST_STRATEGY.md).
     let _ = pretty_env_logger::try_init();
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let mut key = [0u8; 32];
     rng.fill_bytes(&mut key);
 
@@ -432,7 +432,7 @@ fn all_formats_matrix_roundtrips() -> Result<()> {
 
     for level in 0u8..=15 {
         let mut key = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut key);
+        rand::rng().fill_bytes(&mut key);
 
         let Encoded(e, h, ei) = encode(&key, &input, level)?;
         // content eq (not just len)
@@ -448,7 +448,7 @@ fn all_formats_matrix_roundtrips() -> Result<()> {
             // Bao cases produce proper verifiable len + keyed hash for header
 
             let mut nonce = [0u8; 16];
-            rand::thread_rng().fill_bytes(&mut nonce);
+            rand::rng().fill_bytes(&mut nonce);
             let format = Format::from(level);
             let hdr = Header::new(
                 &key,

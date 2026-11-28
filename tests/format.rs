@@ -14,7 +14,7 @@ use carbonado::{
 use common::format_matrix::ALL_FORMAT_LEVELS;
 use common::{encode, encode_outboard, file_encode_outboard};
 use log::{debug, info, trace};
-use rand::RngCore;
+use rand::Rng;
 use wasm_bindgen_test::wasm_bindgen_test_configure;
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -32,7 +32,7 @@ fn format() -> Result<()> {
     // longer demonstrated here. Carbonado assumes you already have a master key.
     // There is no direct equivalent for SLH-DSA (which is a signature scheme only).
     let mut master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut master);
+    rand::rng().fill_bytes(&mut master);
 
     info!("Encoding input: {input:?}...");
 
@@ -42,7 +42,7 @@ fn format() -> Result<()> {
 
     // For v2 header we need a payload nonce (the one used for AES-CTR of this segment)
     let mut payload_nonce = [0u8; 16];
-    rand::thread_rng().fill_bytes(&mut payload_nonce);
+    rand::rng().fill_bytes(&mut payload_nonce);
 
     let header = Header::new(
         &master,
@@ -156,7 +156,7 @@ fn scrub_specific_errors() -> Result<()> {
     }
     let input = &input[..];
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
 
     // Levels 9,11 = Encrypted?+Zfec (no Bao) -> scrub must return ScrubRequiresVerification
     for &level in &[9u8, 11] {
@@ -201,7 +201,7 @@ fn outboard_and_keyed_c_number() -> Result<()> {
     for &level in &ALL_FORMAT_LEVELS {
         let key = if level & 1 != 0 {
             let mut k = [0u8; 32];
-            rand::thread_rng().fill_bytes(&mut k);
+            rand::rng().fill_bytes(&mut k);
             k
         } else {
             PUBLIC_MASTER
@@ -356,7 +356,7 @@ fn filepack_minimal_roundtrip() -> Result<()> {
 fn file_outboard_high_level_bare_and_header() -> Result<()> {
     let _ = pretty_env_logger::try_init();
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
     let input = b"file-layer outboard bare public + optional header + sidecars TDD test data";
 
     // Public levels: bare main (no magic header in main), Some(header) for out-of-band, sidecars present for bits
@@ -522,7 +522,7 @@ fn file_outboard_high_level_bare_and_header() -> Result<()> {
 fn scrub_outboard_bare_sidecars() -> Result<()> {
     let _ = pretty_env_logger::try_init();
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
     let input = b"scrub outboard TDD: bare main + bao_ob + fec_par for public fec+bao";
 
     // Use level 12 = Bao + Zfec (public) ; outboard bare + sidecars
@@ -591,7 +591,7 @@ fn scrub_outboard_bare_sidecars() -> Result<()> {
 #[test]
 fn file_outboard_metadata_roundtrip_and_mac_binding() -> Result<()> {
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
     let input = b"metadata test for outboard header auth";
     let meta = Some(*b"metameta");
 
@@ -644,7 +644,7 @@ fn file_outboard_metadata_roundtrip_and_mac_binding() -> Result<()> {
 #[test]
 fn file_decode_short_input_returns_specific_error_not_panic() -> Result<()> {
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
+    rand::rng().fill_bytes(&mut key);
     let short: &[u8] = &[0u8; 10]; // << Header::LEN (177)
     let err = carbonado::file::decode(&key, short).unwrap_err();
     assert!(

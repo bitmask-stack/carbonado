@@ -31,7 +31,7 @@ use carbonado::{
     verify_slice, verify_slice_inboard_seekable, verify_slice_outboard,
 };
 use common::{encode, encode_outboard, stream_encode_buffer};
-use rand::RngCore;
+use rand::Rng;
 
 const BAO_ONLY: u8 = 0x04;
 const BAO_ZFEC: u8 = 0x0C;
@@ -246,7 +246,7 @@ fn keyed_valid_ranges_matches_verify_slice_outboard() -> Result<()> {
 fn keyed_inboard_partial_slice_roundtrip() -> Result<()> {
     let input = patterned(5 * SLICE_LEN as usize);
     let mut master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut master);
+    rand::rng().fill_bytes(&mut master);
     let encoded = encode(&master, &input, BAO_ONLY)?;
     let mid = 2u32;
     let slice = verify_slice(&encoded.0, mid, 1, encoded.1.as_bytes(), BAO_ONLY)?;

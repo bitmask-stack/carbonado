@@ -21,11 +21,11 @@ use carbonado::{
 };
 use common::file_encode_outboard;
 use getrandom::getrandom;
-use rand::RngCore;
+use rand::Rng;
 
 fn random_master() -> [u8; 32] {
     let mut k = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut k);
+    rand::rng().fill_bytes(&mut k);
     k
 }
 

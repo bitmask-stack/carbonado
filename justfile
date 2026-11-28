@@ -386,7 +386,7 @@ check-remote: require_remote_builder
     just nix_retry nix build --impure -L --print-out-paths "path:.#checks.${sys}.tooling-purity"
     just nix_retry nix build --impure -L --print-out-paths "path:.#checks.${sys}.carbonado"
     just nix_retry nix build --impure -L --print-out-paths "path:.#checks.${sys}.demo"
-    just nix_retry nix build --impure -L --print-out-paths "path:.#checks.${sys}.rustc-1_99"
+    just nix_retry nix build --impure -L --print-out-paths "path:.#checks.${sys}.rustc-1_100"
 
 # Full gate on the remote builder (Surmount split: check-remote is the
 # builder path; check is the name operators type).

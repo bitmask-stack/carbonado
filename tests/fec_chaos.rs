@@ -20,7 +20,7 @@ use common::corruption::{
 use common::format_matrix::{format_label, verification_fec_levels};
 use common::{encode, encode_outboard};
 use proptest::prelude::*;
-use rand::Rng;
+use rand::RngExt;
 
 const CHAOS_PAYLOAD_SIZES: [usize; 5] = [4096, 16_384, 65_536, 131_072, 262_144];
 
@@ -41,7 +41,7 @@ fn varied_payload(size: usize, seed: u8) -> Vec<u8> {
 
 #[test]
 fn distributed_knockout_recovers_up_to_four_shards_public_bao_zfec() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let key = [0u8; 32];
 
     for level in verification_fec_levels().filter(|l| l & 1 == 0) {
@@ -111,11 +111,11 @@ fn distributed_knockout_recovers_up_to_four_shards_public_bao_zfec() -> Result<(
 
 #[test]
 fn encrypted_distributed_knockout_roundtrip_content() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     for level in [13u8, 15] {
         let payload = varied_payload(32_768, level);
         let mut key = [0u8; 32];
-        rand::thread_rng().fill(&mut key);
+        rand::rng().fill(&mut key);
         let Encoded(orig, hash, info) = encode(&key, &payload, level)?;
         let hash_bytes = hash.as_bytes();
 
@@ -133,7 +133,7 @@ fn encrypted_distributed_knockout_roundtrip_content() -> Result<()> {
 
 #[test]
 fn outboard_distributed_knockout_scrub_recover_c12_c14_c15() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     for level in [12u8, 14, 15] {
         let key = if level & 1 != 0 {
@@ -258,7 +258,7 @@ fn fec_with_parity_outboard_decode_without_scrub() -> Result<()> {
 
 #[test]
 fn scrub_outboard_truncated_main_recovers_c14() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let key = [0u8; 32];
     // Random payload resists Snappy shrink so bare main spans multiple FEC data shards.
     let mut payload = vec![0u8; 131_072];
@@ -298,7 +298,7 @@ fn scrub_outboard_truncated_main_recovers_c14() -> Result<()> {
 
 #[test]
 fn stripe_boundary_inboard_distributed_chaos() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let key = [0u8; 32];
 
     for &size in &STRIPE_BOUNDARY_SIZES {
@@ -330,7 +330,7 @@ fn stripe_boundary_inboard_distributed_chaos() -> Result<()> {
 
 #[test]
 fn stripe_boundary_outboard_scrub_chaos() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let key = [0u8; 32];
 
     for &size in &STRIPE_BOUNDARY_SIZES {
@@ -637,7 +637,7 @@ proptest! {
         let layout = InboardShardLayout::from_encode_info(orig.len(), info.chunk_len);
 
         let mut corrupted = orig.clone();
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         let report = scattered_stream_knockout(&mut corrupted, &layout, knockouts, 4, &mut rng);
         prop_assert!(report.shards_touched.len() <= 4);
         prop_assert!(!report.positions.is_empty());

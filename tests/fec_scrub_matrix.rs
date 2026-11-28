@@ -9,19 +9,19 @@ use carbonado::{
 use common::corruption::{InboardShardLayout, flip_byte};
 use common::format_matrix::{format_label, public_fec_levels, verification_fec_levels};
 use common::{encode, encode_outboard};
-use rand::Rng;
+use rand::RngExt;
 
 fn master_for(level: u8) -> [u8; 32] {
     let mut key = [0u8; 32];
     if level & 1 != 0 {
-        rand::thread_rng().fill(&mut key);
+        rand::rng().fill(&mut key);
     }
     key
 }
 
 #[test]
 fn inboard_scrub_matrix_light_and_distributed() -> Result<()> {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let payload: Vec<u8> = (0..16_384).map(|i| (i % 251) as u8).collect();
 
     for level in verification_fec_levels() {

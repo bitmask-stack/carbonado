@@ -9,7 +9,7 @@ use std::ops::Range;
 
 use carbonado::constants::{FEC_K, FEC_M};
 use carbonado::stream::inboard_leaf_data_ranges;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 /// Bao inboard prefix: `u64 LE` content length of the logical (post-FEC) body.
 pub const BAO_INBOARD_PREFIX_LEN: usize = 8;
@@ -134,7 +134,7 @@ pub fn distributed_byte_knockout(
     // (matches codec.rs `shard % 4` — avoids flakiness from parity-region layout skew).
     let mut shard_pool: Vec<usize> = (0..FEC_K.min(layout.num_shards)).collect();
     for i in 0..cap {
-        let j = rng.gen_range(i..shard_pool.len());
+        let j = rng.random_range(i..shard_pool.len());
         shard_pool.swap(i, j);
     }
     let bad_shards = &shard_pool[..cap];
@@ -150,9 +150,9 @@ pub fn distributed_byte_knockout(
             continue;
         }
         for _ in 0..knockouts_per_shard {
-            let pos = rng.gen_range(range.start..range.end);
+            let pos = rng.random_range(range.start..range.end);
             // XOR (not zero) — breaks Bao verify on small payloads where zero may be benign.
-            buf[pos] ^= rng.gen_range(1u8..=255);
+            buf[pos] ^= rng.random_range(1u8..=255);
             report.positions.push(pos);
         }
     }
@@ -184,14 +184,14 @@ pub fn scattered_stream_knockout(
     let max_attempts = total_knockouts.saturating_mul(8).max(1);
     let mut attempts = 0usize;
     while report.positions.len() < total_knockouts && attempts < max_attempts {
-        let leaf = leaf_assignments[rng.gen_range(0..leaf_assignments.len())];
+        let leaf = leaf_assignments[rng.random_range(0..leaf_assignments.len())];
         let range = &ranges[leaf];
         if range.is_empty() {
             attempts += 1;
             continue;
         }
-        let pos = rng.gen_range(range.start..range.end);
-        buf[pos] ^= rng.gen_range(1u8..=255);
+        let pos = rng.random_range(range.start..range.end);
+        buf[pos] ^= rng.random_range(1u8..=255);
         report.positions.push(pos);
         let symbol = leaf_symbol(leaf);
         if !report.shards_touched.contains(&symbol) {
@@ -331,14 +331,14 @@ pub fn scattered_outboard_main_knockout(
     let max_attempts = total_knockouts.saturating_mul(8).max(1);
     let mut attempts = 0usize;
     while report.positions.len() < total_knockouts && attempts < max_attempts {
-        let shard = shard_assignments[rng.gen_range(0..shard_assignments.len())];
+        let shard = shard_assignments[rng.random_range(0..shard_assignments.len())];
         let range = layout.data_shard_byte_range(shard);
         if range.is_empty() {
             attempts += 1;
             continue;
         }
-        let pos = rng.gen_range(range.start..range.end);
-        main[pos] ^= rng.gen_range(1u8..=255);
+        let pos = rng.random_range(range.start..range.end);
+        main[pos] ^= rng.random_range(1u8..=255);
         report.positions.push(pos);
         if !report.shards_touched.contains(&shard) {
             report.shards_touched.push(shard);

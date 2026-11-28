@@ -435,8 +435,8 @@ fn directory_bundle_parity_outboard_scrub_recovery() -> Result<()> {
 
     let mut corrupt = pristine.clone();
     use common::corruption::scattered_outboard_main_knockout;
-    use rand::thread_rng;
-    let report = scattered_outboard_main_knockout(&mut corrupt, &layout, 12, 4, &mut thread_rng());
+    use rand::rng;
+    let report = scattered_outboard_main_knockout(&mut corrupt, &layout, 12, 4, &mut rng());
     assert!(
         report.shards_touched.len() <= 4,
         "main knockout must stay within RS budget, touched {:?}",

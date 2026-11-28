@@ -12,7 +12,7 @@ use carbonado::{
     },
 };
 use common::encode_shard_stream;
-use rand::RngCore;
+use rand::Rng;
 
 use common::{
     header_layout::{self, offsets},
@@ -275,7 +275,7 @@ fn shard_roundtrip_encrypted_c15() {
     let size = 10 * 1024 * 1024;
     let original: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
     let mut master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut master);
+    rand::rng().fill_bytes(&mut master);
 
     let encoded = encode_all_shards(&original, &master, 15);
     assert_eq!(

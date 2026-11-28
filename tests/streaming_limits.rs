@@ -22,7 +22,7 @@ use carbonado::stream::{
     stream_decode, stream_decode_buffer, stream_decode_outboard, stream_decode_outboard_buffer,
 };
 use carbonado::{scrub, scrub_outboard, verify_inboard_keyed_oracle};
-use rand::RngCore;
+use rand::Rng;
 
 use common::inboard_parity::{
     BoundedReadSeek, assert_bounded_inboard_body_roundtrip, assert_inboard_body_roundtrip,
@@ -86,7 +86,7 @@ fn stream_encode_inboard_body_empty_fec_roundtrip() {
 #[test]
 fn stream_encode_inboard_body_fec_matches_buffer_path_c15() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
     assert_inboard_body_roundtrip(&enc_master, 15, &input);
@@ -332,7 +332,7 @@ fn stream_decode_bounded_read_matches_buffer_path() {
 #[test]
 fn stream_decode_matches_buffer_path_c4_c6_c8_c12_c14_c15() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     for &format in &[4u8, 6, 8, 12, 14] {
         let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
@@ -347,7 +347,7 @@ fn stream_decode_matches_buffer_path_c4_c6_c8_c12_c14_c15() {
 #[test]
 fn stream_decode_bounded_read_matches_buffer_path_c6_c12_c15() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
     assert_stream_decode_parity(&[0u8; 32], 6, &input, Some(512));
@@ -442,7 +442,7 @@ fn stream_decode_truncated_keyed_response_errors() {
 #[test]
 fn stream_decode_encrypted_bounded_read_matches_buffer_path_c15() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
     assert_stream_decode_parity(&enc_master, 15, &input, Some(512));
@@ -506,7 +506,7 @@ fn decode_stream_rejects_bad_header_mac_before_body_read() {
 #[test]
 fn encode_stream_decode_stream_roundtrip_c14_c15() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     for &(master, format) in &[(&[0u8; 32], 14u8), (&enc_master, 15u8)] {
         let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
@@ -534,7 +534,7 @@ fn stream_encode_inboard_multi_stripe_geometry_roundtrip() {
 #[test]
 fn stream_decrypt_rejects_tampered_tag_before_plaintext() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let (archive, _) =
         file_encode(&enc_master, b"streaming etm mac-before-decrypt", 3, None).expect("encode c3");
@@ -599,7 +599,7 @@ fn stream_decode_rejects_trailing_encoded_body_bytes() {
 #[test]
 fn stream_decrypt_excess_ciphertext_errors() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let pt = b"excess ct length guard";
     let blob = carbonado::crypto::symmetric_encrypt(&enc_master, pt).expect("encrypt");
@@ -631,7 +631,7 @@ fn stream_decrypt_excess_ciphertext_errors() {
 #[test]
 fn stream_decrypt_truncated_ciphertext_errors() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let pt = b"truncated ct guard";
     let blob = carbonado::crypto::symmetric_encrypt(&enc_master, pt).expect("encrypt");
@@ -662,7 +662,7 @@ fn stream_decrypt_with_nonce_bounded_helper(
 #[test]
 fn stream_crypto_helpers_reject_tampered_tag_before_plaintext() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let pt = b"crypto helper mac guard";
     let blob = carbonado::crypto::symmetric_encrypt(&enc_master, pt).expect("encrypt");
@@ -715,7 +715,7 @@ fn stream_crypto_helpers_reject_tampered_tag_before_plaintext() {
 #[test]
 fn stream_decode_outboard_bounded_read_matches_buffer_path() {
     let mut enc_master = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut enc_master);
+    rand::rng().fill_bytes(&mut enc_master);
 
     let input: Vec<u8> = (0..65_536).map(|i| (i % 251) as u8).collect();
 
